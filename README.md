@@ -8,8 +8,15 @@ https://www.microsoft.com/en-us/software-download
 ---
 ---
 dowload linux mint
+---
+---
 https://linuxmint.com/
+---
 dowload lubuntu,ubuntu,kubuntu,xubuntu
+---
 https://ubuntu.com/download/desktop,https://lubuntu.net/,https://kubuntu.org/,https://xubuntu.org/
+---
 dowload zorin
+---
 https://zorin.com/os/download/
+---
