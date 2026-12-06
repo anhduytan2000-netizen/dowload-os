@@ -1,0 +1,290 @@
+# ==============================================================================
+# CONG CU TAI WINDOWS, LINUX (UBUNTU/MINT/ZORIN) & RUFUS/WINTOHDD
+# Chay nhanh qua lenh: irm <link-raw-github-cua-ban> | iex
+# ==============================================================================
+
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+# Tao thu muc luu file tai ve tai O C:\OS_Tools_Downloads
+$DownloadDir = "C:\OS_Tools_Downloads"
+if (-not (Test-Path $DownloadDir)) {
+    New-Item -ItemType Directory -Path $DownloadDir -Force | Out-Null
+}
+
+# Ham tai file truc tiep (Rufus, WinToHDD) -> Bao Thanh cong & Hien Huong dan
+function Download-ToolAndGuide {
+    param (
+        [string]$Url,
+        [string]$FileName,
+        [string]$GuideTitle,
+        [string]$GuideText,
+        [System.Windows.Forms.Label]$StatusLabel
+    )
+    $OutPath = Join-Path $DownloadDir $FileName
+    $StatusLabel.Text = "Trang thai: Dang tai $FileName... Vui long cho!"
+    $StatusLabel.ForeColor = [System.Drawing.Color]::Blue
+    [System.Windows.Forms.Application]::DoEvents()
+
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -Uri $Url -OutFile $OutPath -UseBasicParsing
+        
+        $StatusLabel.Text = "Trang thai: Thanh cong! Da luu tai $OutPath"
+        $StatusLabel.ForeColor = [System.Drawing.Color]::Green
+        
+        # Thong bao Thanh cong
+        [System.Windows.Forms.MessageBox]::Show("Thanh cong! Da tai xong $FileName.`nFile luu tai: $OutPath", "Thong bao", "OK", "Information")
+        
+        # Hien thi huong dan su dung
+        [System.Windows.Forms.MessageBox]::Show($GuideText, $GuideTitle, "OK", "Information")
+        
+        Start-Process "explorer.exe" -ArgumentList $DownloadDir
+    }
+    catch {
+        $StatusLabel.Text = "Trang thai: Loi khi tai $FileName!"
+        $StatusLabel.ForeColor = [System.Drawing.Color]::Red
+        [System.Windows.Forms.MessageBox]::Show("Khong the tai file. Vui long kiem tra mang hoac link tai.`nLoi: $_", "Loi", "OK", "Error")
+    }
+}
+
+# Ham mo trang tai ISO (Windows / Linux) -> Bao Thanh cong & Hien Huong dan
+function Open-ISOAndGuide {
+    param (
+        [string]$Url,
+        [string]$OSName,
+        [string]$GuideTitle,
+        [string]$GuideText,
+        [System.Windows.Forms.Label]$StatusLabel
+    )
+    $StatusLabel.Text = "Trang thai: Dang mo trang tai $OSName..."
+    $StatusLabel.ForeColor = [System.Drawing.Color]::DarkOrange
+    [System.Windows.Forms.Application]::DoEvents()
+
+    Start-Process $Url
+    Start-Sleep -Seconds 1
+
+    $StatusLabel.Text = "Trang thai: Thanh cong! Da mo trang tai $OSName tren trinh duyet."
+    $StatusLabel.ForeColor = [System.Drawing.Color]::Green
+
+    # Thong bao Thanh cong
+    [System.Windows.Forms.MessageBox]::Show("Thanh cong! Trinh duyet da mo trang tai $OSName.`nHay bam chon file .ISO tren web de bat dau tai ve may.", "Thong bao", "OK", "Information")
+
+    # Hien thi huong dan cai dat
+    [System.Windows.Forms.MessageBox]::Show($GuideText, $GuideTitle, "OK", "Information")
+}
+
+# ==============================================================================
+# NOI DUNG CAC HUONG DAN CHI TIET
+# ==============================================================================
+$GuideRufus = @"
+HUONG DAN SU DUNG RUFUS TAO USB BOOT:
+1. Cam USB (toi thieu 8GB) vao may tinh.
+2. Mo file Rufus vua tai. Muc 'Device' chon dung ten USB cua ban.
+3. Bam 'SELECT' va chon file .ISO (Windows hoac Linux) da tai ve.
+4. Muc 'Partition scheme':
+   - Chon GPT neu may dung chuan UEFI (may doi moi).
+   - Chon MBR neu may dung chuan Legacy BIOS (may doi cu).
+5. Bam 'START' -> Chon OK (Luu y: USB se bi xoa sach du lieu).
+6. Cho thanh trang thai chay xanh 100% la xong. Khoi dong lai may va bam phim Boot Menu (F12, F11, F9 hoac ESC tuy may) de cai!
+"@
+
+$GuideWinToHDD = @"
+HUONG DAN CAI WINDOWS KHONG CAN USB BANG WINTOHDD:
+1. Cai dat va mo phan mem WinToHDD vua tai ve.
+2. Chon muc 'Reinstall Windows' (Cai lai Win) hoac 'New Installation' (Cai sang o cung/phan vung khac).
+3. Bam bieu tuong thu muc, chon file ISO Windows 10 hoac Windows 11.
+4. Chon phien ban Windows muon cai (Pro, Home, LTSC...) -> Bam Next.
+5. Chon phan vung o C (hoac phan vung trong) lam noi cai dat -> Bam Next.
+6. May se tu khoi dong lai vao moi truong WinPE va tu dong cai dat Windows hoan toan!
+"@
+
+$GuideWindowsISO = @"
+HUONG DAN TAI & CAI DAT WINDOWS 10 / 11 TU ARCHIVE.ORG:
+1. Tren trang Archive.org vua mo, nhin sang cot ben phai muc 'DOWNLOAD OPTIONS'.
+2. Bam vao 'ISO IMAGE' (hoac 'SHOW ALL' de chon dung file .iso).
+3. Nen dung trinh ho tro tai file (nhu FDM) de tai file ISO nhanh va on dinh hon.
+4. Sau khi tai xong file .ISO:
+   - Cach 1: Dung Rufus ghi ra USB 8GB de cai sach.
+   - Cach 2: Dung WinToHDD de cai truc tiep tren o cung khong can USB.
+"@
+
+$GuideLinuxISO = @"
+HUONG DAN TAI & CAI DAT LINUX (UBUNTU / MINT / ZORIN OS):
+1. Tren trang chu vua mo, chon phien ban LTS (ho tro dai han) va bam Download file .ISO.
+2. Sau khi co file .ISO, ban co 2 cach cai:
+   - Cach 1 (Dung USB): Mo Rufus, chon file ISO Linux, ghi ra USB 8GB. Khi khoi dong vao USB, chon 'Try or Install' de dung thu hoac cai dat.
+   - Cach 2 (Khong can USB): Co the dung phan mem Grub2Win ket hop chia mot phan vung o cung dinh dang EXT4 de boot truc tiep file ISO.
+3. Luu y: Neu cai song song voi Windows, hay chia san mot phan vung trong (khoang 30GB - 50GB) trong Windows truoc khi cai Linux!
+"@
+
+# ==============================================================================
+# THIET KE GIAO DIEN CUA SO CHINH (GUI)
+# ==============================================================================
+$Form = New-Object System.Windows.Forms.Form
+$Form.Text = "Trung Tam Tai Windows, Linux & Cong Cu Cai Dat"
+$Form.Size = New-Object System.Drawing.Size(560, 490)
+$Form.StartPosition = "CenterScreen"
+$Form.FormBorderStyle = "FixedDialog"
+$Form.MaximizeBox = $false
+
+# Tieu de chinh
+$LblMain = New-Object System.Windows.Forms.Label
+$LblMain.Text = "CHON HE DIEU HANH HOAC CONG CU MUON TAI"
+$LblMain.Font = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
+$LblMain.AutoSize = $true
+$LblMain.Location = New-Object System.Drawing.Point(85, 15)
+$Form.Controls.Add($LblMain)
+
+# --- NHOM 1: CONG CU TAO BOOT (TU DONG TAI) ---
+$GrpTools = New-Object System.Windows.Forms.GroupBox
+$GrpTools.Text = "1. Cong cu ho tro cai dat (Tu dong tai ve C:\OS_Tools_Downloads)"
+$GrpTools.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$GrpTools.Size = New-Object System.Drawing.Size(515, 85)
+$GrpTools.Location = New-Object System.Drawing.Point(15, 50)
+$Form.Controls.Add($GrpTools)
+
+$BtnRufus = New-Object System.Windows.Forms.Button
+$BtnRufus.Text = "Tai Rufus (Tao USB Boot)"
+$BtnRufus.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnRufus.Size = New-Object System.Drawing.Size(235, 42)
+$BtnRufus.Location = New-Object System.Drawing.Point(15, 28)
+$BtnRufus.Add_Click({
+    Download-ToolAndGuide -Url "https://github.com" -FileName "rufus-4.6p.exe" -GuideTitle "Huong dan Rufus" -GuideText $GuideRufus -StatusLabel $LblStatus
+})
+$GrpTools.Controls.Add($BtnRufus)
+
+$BtnWinToHDD = New-Object System.Windows.Forms.Button
+$BtnWinToHDD.Text = "Tai WinToHDD (Cai Win ko can USB)"
+$BtnWinToHDD.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnWinToHDD.Size = New-Object System.Drawing.Size(235, 42)
+$BtnWinToHDD.Location = New-Object System.Drawing.Point(265, 28)
+$BtnWinToHDD.Add_Click({
+    Download-ToolAndGuide -Url "https://easyuefi.com" -FileName "WinToHDD_Free.exe" -GuideTitle "Huong dan WinToHDD" -GuideText $GuideWinToHDD -StatusLabel $LblStatus
+})
+$GrpTools.Controls.Add($BtnWinToHDD)
+
+# --- NHOM 2: WINDOWS ISO (ARCHIVE.ORG) ---
+$GrpWin = New-Object System.Windows.Forms.GroupBox
+$GrpWin.Text = "2. Bo cai Windows (Mo trang tai Archive.org + Huong dan)"
+$GrpWin.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$GrpWin.Size = New-Object System.Drawing.Size(515, 85)
+$GrpWin.Location = New-Object System.Drawing.Point(15, 145)
+$Form.Controls.Add($GrpWin)
+
+$BtnWin10 = New-Object System.Windows.Forms.Button
+$BtnWin10.Text = "Windows 10 ISO (Archive)"
+$BtnWin10.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnWin10.Size = New-Object System.Drawing.Size(235, 42)
+$BtnWin10.Location = New-Object System.Drawing.Point(15, 28)
+$BtnWin10.Add_Click({
+    Open-ISOAndGuide -Url "https://archive.org" -OSName "Windows 10" -GuideTitle "Huong dan tai & cai Windows 10" -GuideText $GuideWindowsISO -StatusLabel $LblStatus
+})
+$GrpWin.Controls.Add($BtnWin10)
+
+$BtnWin11 = New-Object System.Windows.Forms.Button
+$BtnWin11.Text = "Windows 11 ISO (Archive)"
+$BtnWin11.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnWin11.Size = New-Object System.Drawing.Size(235, 42)
+$BtnWin11.Location = New-Object System.Drawing.Point(265, 28)
+$BtnWin11.Add_Click({
+    Open-ISOAndGuide -Url "https://archive.org" -OSName "Windows 11" -GuideTitle "Huong dan tai & cai Windows 11" -GuideText $GuideWindowsISO -StatusLabel $LblStatus
+})
+$GrpWin.Controls.Add($BtnWin11)
+
+# --- NHOM 3: LINUX ISO (6 BAN PHO BIEN) ---
+$GrpLinux = New-Object System.Windows.Forms.GroupBox
+$GrpLinux.Text = "3. Bo cai Linux (Mo trang tai chinh thuc + Huong dan)"
+$GrpLinux.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$GrpLinux.Size = New-Object System.Drawing.Size(515, 150)
+$GrpLinux.Location = New-Object System.Drawing.Point(15, 240)
+$Form.Controls.Add($GrpLinux)
+
+# Hang 1 Linux: Ubuntu, Lubuntu, Kubuntu
+$BtnUbuntu = New-Object System.Windows.Forms.Button
+$BtnUbuntu.Text = "Ubuntu"
+Hãy thận trọng khi sử dụng mã.
+$BtnUbuntu.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnUbuntu.Size = New-Object System.Drawing.Size(150, 42)
+$BtnUbuntu.Location = New-Object System.Drawing.Point(15, 30)
+$BtnUbuntu.Add_Click({
+Open-ISOAndGuide -Url "ubuntu.com" -OSName "Ubuntu" -GuideTitle "Huong dan cai Ubuntu" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnUbuntu)
+$BtnLubuntu = New-Object System.Windows.Forms.Button
+$BtnLubuntu.Text = "Lubuntu (Sieu nhe)"
+$BtnLubuntu.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnLubuntu.Size = New-Object System.Drawing.Size(150, 42)
+$BtnLubuntu.Location = New-Object System.Drawing.Point(182, 30)
+$BtnLubuntu.Add_Click({
+Open-ISOAndGuide -Url "lubuntu.me" -OSName "Lubuntu" -GuideTitle "Huong dan cai Lubuntu" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnLubuntu)
+$BtnKubuntu = New-Object System.Windows.Forms.Button
+$BtnKubuntu.Text = "Kubuntu (Giao dien dep)"
+$BtnKubuntu.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnKubuntu.Size = New-Object System.Drawing.Size(150, 42)
+$BtnKubuntu.Location = New-Object System.Drawing.Point(348, 30)
+$BtnKubuntu.Add_Click({
+Open-ISOAndGuide -Url "kubuntu.org" -OSName "Kubuntu" -GuideTitle "Huong dan cai Kubuntu" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnKubuntu)
+
+Hang 2 Linux: Xubuntu, Linux Mint, Zorin OS
+
+$BtnXubuntu = New-Object System.Windows.Forms.Button
+$BtnXubuntu.Text = "Xubuntu (Nhe, muot)"
+$BtnXubuntu.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnXubuntu.Size = New-Object System.Drawing.Size(150, 42)
+$BtnXubuntu.Location = New-Object System.Drawing.Point(15, 88)
+$BtnXubuntu.Add_Click({
+Open-ISOAndGuide -Url "xubuntu.org" -OSName "Xubuntu" -GuideTitle "Huong dan cai Xubuntu" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnXubuntu)
+$BtnMint = New-Object System.Windows.Forms.Button
+$BtnMint.Text = "Linux Mint (De dung)"
+$BtnMint.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnMint.Size = New-Object System.Drawing.Size(150, 42)
+$BtnMint.Location = New-Object System.Drawing.Point(182, 88)
+$BtnMint.Add_Click({
+Open-ISOAndGuide -Url "linuxmint.com" -OSName "Linux Mint" -GuideTitle "Huong dan cai Linux Mint" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnMint)
+$BtnZorin = New-Object System.Windows.Forms.Button
+$BtnZorin.Text = "Zorin OS (Giong Win)"
+$BtnZorin.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Regular)
+$BtnZorin.Size = New-Object System.Drawing.Size(150, 42)
+$BtnZorin.Location = New-Object System.Drawing.Point(348, 88)
+$BtnZorin.Add_Click({
+Open-ISOAndGuide -Url "zorin.com" -OSName "Zorin OS" -GuideTitle "Huong dan cai Zorin OS" -GuideText $GuideLinuxISO -StatusLabel $LblStatus
+})
+$GrpLinux.Controls.Add($BtnZorin)
+
+Thanh trang thai duoi cung
+
+$LblStatus = New-Object System.Windows.Forms.Label
+$LblStatus.Text = "Trang thai: San sang! Bam vao nut bat ky de tai va xem huong dan."
+$LblStatus.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$LblStatus.Size = New-Object System.Drawing.Size(515, 35)
+$LblStatus.Location = New-Object System.Drawing.Point(15, 405)
+$Form.Controls.Add($LblStatus)
+
+Hien thi cua so
+
+[void]$Form.ShowDialog()
+
+### Luồng hoạt động của công cụ
+1. **Nhóm Công cụ (Rufus & WinToHDD):** Khi bấm nút, phần mềm sẽ tự động tải trực tiếp về thư mục `C:\OS_Tools_Downloads`, hiện hộp thoại báo **"Thành công!"**, sau đó tự bật bảng **Hướng dẫn chi tiết** từng bước dùng Rufus tạo USB boot hoặc dùng WinToHDD cài Windows không cần USB.
+2. **Nhóm Windows (Windows 10 & Windows 11):** Khi bấm nút, trình duyệt sẽ mở thẳng trang lưu trữ trên **Archive.org**, đồng thời thông báo **"Thành công!"** và hiển thị **Hướng dẫn** cách chọn tệp `.iso` để tải về.
+3. **Nhóm Linux (Ubuntu, Lubuntu, Kubuntu, Xubuntu, Linux Mint, Zorin OS):** Khi bấm vào bản Linux nào, trình duyệt sẽ mở trang tải chính thức của bản đó, báo **"Thành công!"** và bật **Hướng dẫn** cách ghi ra USB hoặc chia ổ cứng để cài đặt.
+
+### Lưu ý và cảnh báo
+* **Sao lưu dữ liệu trước khi cài hệ điều hành:** Dù dùng Rufus tạo USB hay dùng WinToHDD cài trực tiếp, việc cài lại Windows hoặc chia ổ cứng cài Linux đều có nguy cơ mất dữ liệu nếu chọn nhầm phân vùng. Hãy luôn sao lưu các tệp quan trọng sang ổ đĩa khác hoặc Google Drive trước khi thực hiện.
+* **Kiểm tra phiên bản trên trang tải:** Với các bản Linux (như Zorin OS hay Linux Mint), trang chủ thường có nhiều phiên bản (ví dụ bản miễn phí *Core* và bản trả phí *Pro* đối với Zorin OS, hoặc bản *Cinnamon / Xfce* đối với Linux Mint). Bạn nên chọn bản **Core** hoặc **Xfce / LTS** để miễn phí và chạy nhẹ nhất.
+
+<FollowUp>
+Bạn có muốn mình bổ sung thêm tính năng gì cho công cụ này không, ví dụ:
+* **Tích hợp nút tải thêm Grub2Win** (để hỗ trợ cài Linux trực tiếp từ ổ cứng không cần USB)
+* **Thay đổi link Windows 10/11** sang các bản cụ thể khác trên Archive.org (như bản IoT LTSC)
+* **Chuyển toàn bộ giao diện sang tiếng Việt có dấu** đầy đủ cho đẹp mắt hơn
+</FollowUp>
